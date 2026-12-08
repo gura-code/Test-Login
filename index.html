@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sketch Grid 50x50</title>
+    <title>Sketch Town — Isolati 24x24</title>
 
     <!-- Firebase SDK -->
     <script type="module">
@@ -45,6 +45,8 @@
             --paper: #faf9f6;
             --ink: #181818;
             --cell-border: #d8d5ce;
+            --block-bg: #f1efe9;
+            --park-bg: #e7ece4;
         }
 
         * {
@@ -79,7 +81,7 @@
 
         .site-logo {
             pointer-events: auto;
-            background: rgba(250, 249, 246, 0.85);
+            background: rgba(250, 249, 246, 0.88);
             backdrop-filter: blur(4px);
             border: 2px solid var(--ink);
             border-radius: 6px;
@@ -141,12 +143,13 @@
             will-change: transform;
         }
 
+        /* Griglia 24x24 a celle attaccate */
         #grid-layer {
             display: grid;
-            grid-template-columns: repeat(50, 64px);
-            grid-template-rows: repeat(50, 64px);
-            width: calc(50 * 64px);
-            height: calc(50 * 64px);
+            grid-template-columns: repeat(24, 64px);
+            grid-template-rows: repeat(24, 64px);
+            width: calc(24 * 64px);
+            height: calc(24 * 64px);
             border-top: 1px solid var(--cell-border);
             border-left: 1px solid var(--cell-border);
         }
@@ -159,8 +162,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.62rem;
-            color: #9c988f;
+            font-size: 0.6rem;
+            color: #a6a298;
             background: transparent;
         }
 
@@ -181,8 +184,6 @@
         }
 
         .placed-item img.rotatable-img {
-            width: 100%;
-            height: 100%;
             object-fit: fill;
             display: block;
             pointer-events: none;
@@ -191,8 +192,8 @@
         .placeholder-box {
             width: 100%;
             height: 100%;
-            border: 1.5px dashed #666;
-            background: rgba(250, 249, 246, 0.75);
+            border: 1.5px solid #2b2b2b;
+            background: var(--block-bg);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -200,7 +201,12 @@
             font-size: 0.68rem;
             font-weight: 700;
             text-align: center;
-            padding: 2px;
+            padding: 3px;
+        }
+
+        .placeholder-box.park {
+            background: var(--park-bg);
+            border-style: dashed;
         }
 
         .placed-item.clickable {
@@ -219,7 +225,7 @@
             background: var(--paper);
             border: 1px solid var(--ink);
             padding: 0 4px;
-            font-size: 0.6rem;
+            font-size: 0.58rem;
             font-weight: 700;
             max-width: 95%;
             white-space: nowrap;
@@ -327,7 +333,7 @@
 <body>
 
     <header class="top-bar">
-        <div class="site-logo" id="site-logo">GRID 50x50</div>
+        <div class="site-logo" id="site-logo">SKETCH TOWN</div>
         <div class="auth-box" id="auth-box">
             <button class="sketch-btn primary" id="login-btn">Accedi con Google</button>
         </div>
@@ -358,10 +364,10 @@
 
     <script>
         /* =====================================================================
-           1. CONFIGURAZIONE GRIGLIA 50x50
+           1. GRIGLIA COMPATTA 24x24 (Colonne A..X, Righe 1..24)
         ===================================================================== */
-        const COLS = 50;
-        const ROWS = 50;
+        const COLS = 24;
+        const ROWS = 24;
         const CELL_SIZE = 64;
 
         function colToIndex(colStr) {
@@ -417,24 +423,59 @@
         }
 
         /* =====================================================================
-           2. IMMAGINI E ROTAZIONI SULLE CELLE
-           - IMG_CASA -> "casa.png"
-           - IMG_STRADA -> "strada.png"
-           - rotate: 0 o 180 per verticale, 90 o 270 per orizzontale
+           2. CITTÀ AD ISOLATI (Stile quartiere con strade, parco e case)
+           - strada.png ruotata di 90° per le strade orizzontali
+           - strada.png a 0° per le strade verticali
+           - casa.png per i lotti cliccabili collegati a Firebase
+           - segnaposto per isolati / parco / piazza in attesa di disegni
         ===================================================================== */
         const IMG_CASA = "casa.png";
         const IMG_STRADA = "strada.png";
 
         const PLACEMENTS = [
-            // Strada orizzontale (girata di 90 gradi) e strada verticale (0 gradi)
-            { area: "A3:D3", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-            { area: "E1:E5", label: "STRADA", img: IMG_STRADA, rotate: 0,  kind: "decor" },
+            // Strade verticali (colonne I e Q)
+            { area: "I1:I24", label: "STRADA", img: IMG_STRADA, rotate: 0, kind: "decor" },
+            { area: "Q1:Q24", label: "STRADA", img: IMG_STRADA, rotate: 0, kind: "decor" },
 
-            // Case cliccabili (2x2 celle)
-            { area: "B1:C2", label: "CASA 1", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_01" },
-            { area: "F1:G2", label: "CASA 2", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_02" },
-            { area: "B4:C5", label: "CASA 3", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_03" },
-            { area: "F4:G5", label: "CASA 4", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_04" }
+            // Strade orizzontali (righe 8 e 17)
+            { area: "A8:H8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+            { area: "J8:P8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+            { area: "R8:X8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+
+            { area: "A17:H17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+            { area: "J17:P17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+            { area: "R17:X17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+
+            // Isolato 1 (in alto a sinistra): case + edificio segnaposto
+            { area: "B2:C3", label: "CASA 1", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_01" },
+            { area: "F2:G3", label: "CASA 2", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_02" },
+            { area: "B5:G6", label: "ISOLATO NORD-OVEST", img: "", kind: "decor" },
+
+            // Isolato 2 (in alto al centro): piazza / palazzo segnaposto + casa
+            { area: "K2:O4", label: "PIAZZA NORD", img: "", kind: "decor" },
+            { area: "L5:M6", label: "CASA 3", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_03" },
+
+            // Isolato 3 (in alto a destra): grande parco / giardino
+            { area: "S2:W6", label: "PARCO CITTA", img: "", kind: "decor", isPark: true },
+
+            // Isolato 4 (centro sinistra): case + isolato
+            { area: "B10:C11", label: "CASA 4", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_04" },
+            { area: "F10:G11", label: "CASA 5", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_05" },
+            { area: "B13:G15", label: "ISOLATO OVEST", img: "", kind: "decor" },
+
+            // Isolato 5 (centro): parco centrale + casa
+            { area: "K10:O13", label: "PARCO CENTRALE", img: "", kind: "decor", isPark: true },
+            { area: "L14:M15", label: "CASA 6", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_06" },
+
+            // Isolato 6 (centro destra): case
+            { area: "S10:T11", label: "CASA 7", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_07" },
+            { area: "V13:W14", label: "CASA 8", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_08" },
+
+            // Isolato 7 (in basso): case lungo la strada
+            { area: "C19:D20", label: "CASA 9",  img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_09" },
+            { area: "L19:M20", label: "CASA 10", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_10" },
+            { area: "S19:T20", label: "CASA 11", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_11" },
+            { area: "K21:P22", label: "ISOLATO SUD", img: "", kind: "decor" }
         ];
 
         let currentUser = null;
@@ -496,13 +537,14 @@
                         openHouseModal(item.houseId, item.area);
                     });
                 } else {
+                    const parkClass = item.isPark ? "park" : "";
                     el.innerHTML = item.img
                         ? `<img class="rotatable-img" src="${escapeAttr(item.img)}" alt="${escapeAttr(item.label || item.area)}" style="${
                             swap
                                 ? `width:${box.height}px; height:${box.width}px; transform:rotate(${deg}deg);`
                                 : `width:100%; height:100%; transform:rotate(${deg}deg);`
                         }">`
-                        : `<div class="placeholder-box">${escapeHtml(item.label || item.area)}</div>`;
+                        : `<div class="placeholder-box ${parkClass}">${escapeHtml(item.label || item.area)}</div>`;
                 }
 
                 itemsLayer.appendChild(el);
@@ -515,7 +557,7 @@
         const viewport = document.getElementById("viewport");
         const world = document.getElementById("world");
 
-        let scale = 1;
+        let scale = 0.85;
         let panX = 0;
         let panY = 0;
         let isPointerDown = false;
@@ -528,14 +570,16 @@
         }
 
         function centerMap() {
-            scale = 1;
-            panX = -40;
-            panY = -40;
+            scale = 0.85;
+            const worldW = COLS * CELL_SIZE * scale;
+            const worldH = ROWS * CELL_SIZE * scale;
+            panX = (window.innerWidth - worldW) / 2;
+            panY = (window.innerHeight - worldH) / 2;
             applyTransform();
         }
 
         function zoomAt(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
-            const newScale = Math.min(2.2, Math.max(0.35, scale * factor));
+            const newScale = Math.min(2.2, Math.max(0.4, scale * factor));
             const ratio = newScale / scale;
             panX = cx - (cx - panX) * ratio;
             panY = cy - (cy - panY) * ratio;
