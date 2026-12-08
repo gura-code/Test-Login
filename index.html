@@ -64,7 +64,6 @@
             color: var(--ink);
         }
 
-        /* Barra superiore trasparente */
         .top-bar {
             position: fixed;
             top: 0;
@@ -120,7 +119,6 @@
             color: var(--paper);
         }
 
-        /* Viewport Mappa */
         #viewport {
             width: 100vw;
             height: 100vh;
@@ -143,7 +141,6 @@
             will-change: transform;
         }
 
-        /* Griglia 50x50 a celle attaccate senza spazi */
         #grid-layer {
             display: grid;
             grid-template-columns: repeat(50, 64px);
@@ -167,7 +164,6 @@
             background: transparent;
         }
 
-        /* Immagini o blocchi piazzati sulle coordinate */
         #items-layer {
             position: absolute;
             inset: 0;
@@ -184,10 +180,10 @@
             overflow: hidden;
         }
 
-        .placed-item img {
+        .placed-item img.rotatable-img {
             width: 100%;
             height: 100%;
-            object-fit: fill; /* Occupa esattamente l'area delle celle scelte */
+            object-fit: fill;
             display: block;
             pointer-events: none;
         }
@@ -219,6 +215,7 @@
         .item-tag {
             position: absolute;
             bottom: 2px;
+            z-index: 5;
             background: var(--paper);
             border: 1px solid var(--ink);
             padding: 0 4px;
@@ -230,7 +227,6 @@
             text-overflow: ellipsis;
         }
 
-        /* Controlli Zoom */
         .zoom-controls {
             position: fixed;
             bottom: 18px;
@@ -250,7 +246,6 @@
             justify-content: center;
         }
 
-        /* Modale */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -363,13 +358,12 @@
 
     <script>
         /* =====================================================================
-           1. CONFIGURAZIONE GRIGLIA 50x50 (Colonne A..AX, Righe 1..50)
+           1. CONFIGURAZIONE GRIGLIA 50x50
         ===================================================================== */
         const COLS = 50;
         const ROWS = 50;
-        const CELL_SIZE = 64; // px per quadratino
+        const CELL_SIZE = 64;
 
-        // Converte lettera colonna (es. "A" -> 0, "B" -> 1, ..., "AX" -> 49)
         function colToIndex(colStr) {
             let num = 0;
             const clean = colStr.trim().toUpperCase();
@@ -390,7 +384,6 @@
             return str;
         }
 
-        // Legge coordinate singole ("A1") o intervalli ("A1:B2")
         function parseArea(coordStr) {
             const parts = coordStr.split(":");
             const startMatch = parts[0].trim().match(/^([A-Za-z]+)(\d+)$/);
@@ -424,28 +417,29 @@
         }
 
         /* =====================================================================
-           2. DOVE DECIDI TU QUALI CELLE OCCUPA OGNI IMMAGINE / BLOCCO
-           - area: singola cella ("C3") oppure più celle ("C3:D4")
-           - img: lascia "" per vedere il segnaposto, oppure metti il link PNG
-           - kind: "decor" (immagine fissa) oppure "house" (lotto collegato a Firebase)
-           - houseId: richiesto se kind === "house" (es. "house_01")
+           2. IMMAGINI E ROTAZIONI SULLE CELLE
+           - IMG_CASA -> "casa.png"
+           - IMG_STRADA -> "strada.png"
+           - rotate: 0 o 180 per verticale, 90 o 270 per orizzontale
         ===================================================================== */
+        const IMG_CASA = "casa.png";
+        const IMG_STRADA = "strada.png";
+
         const PLACEMENTS = [
-            // Esempi di segnaposto (sostituisci img con i tuoi link PNG quando pronti)
-            { area: "A1:B1", label: "IMG A1:B1", img: "", kind: "decor" },
-            { area: "C2",     label: "IMG C2",    img: "", kind: "decor" },
-            { area: "E2:F3",  label: "CASA 1",    img: "", kind: "house", houseId: "house_01" },
-            { area: "H2:I3",  label: "CASA 2",    img: "", kind: "house", houseId: "house_02" },
-            { area: "E5:F6",  label: "CASA 3",    img: "", kind: "house", houseId: "house_03" },
-            { area: "H5:I6",  label: "CASA 4",    img: "", kind: "house", houseId: "house_04" }
+            // Strada orizzontale (girata di 90 gradi) e strada verticale (0 gradi)
+            { area: "A3:D3", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
+            { area: "E1:E5", label: "STRADA", img: IMG_STRADA, rotate: 0,  kind: "decor" },
+
+            // Case cliccabili (2x2 celle)
+            { area: "B1:C2", label: "CASA 1", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_01" },
+            { area: "F1:G2", label: "CASA 2", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_02" },
+            { area: "B4:C5", label: "CASA 3", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_03" },
+            { area: "F4:G5", label: "CASA 4", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_04" }
         ];
 
         let currentUser = null;
         let housesData = {};
 
-        /* =====================================================================
-           3. COSTRUZIONE GRIGLIA 50x50 E ELEMENTI PIAZZATI
-        ===================================================================== */
         function buildGrid() {
             const gridLayer = document.getElementById("grid-layer");
             gridLayer.innerHTML = "";
@@ -475,16 +469,24 @@
                 el.style.width = `${box.width}px`;
                 el.style.height = `${box.height}px`;
 
+                const deg = Number(item.rotate) || 0;
+                const swap = deg === 90 || deg === 270;
+
                 if (item.kind === "house" && item.houseId) {
                     el.classList.add("clickable");
                     const data = housesData[item.houseId];
                     const title = data ? data.siteName : (item.label || item.area);
 
+                    const imgContent = item.img
+                        ? `<img class="rotatable-img" src="${escapeAttr(item.img)}" alt="${escapeAttr(title)}" style="${
+                            swap
+                                ? `width:${box.height}px; height:${box.width}px; transform:rotate(${deg}deg);`
+                                : `width:100%; height:100%; transform:rotate(${deg}deg);`
+                        }">`
+                        : `<div class="placeholder-box">${escapeHtml(item.area)}</div>`;
+
                     el.innerHTML = `
-                        ${item.img
-                            ? `<img src="${escapeAttr(item.img)}" alt="${escapeAttr(title)}">`
-                            : `<div class="placeholder-box">${escapeHtml(item.area)}</div>`
-                        }
+                        ${imgContent}
                         <div class="item-tag">${escapeHtml(title)}</div>
                     `;
 
@@ -495,7 +497,11 @@
                     });
                 } else {
                     el.innerHTML = item.img
-                        ? `<img src="${escapeAttr(item.img)}" alt="${escapeAttr(item.label || item.area)}">`
+                        ? `<img class="rotatable-img" src="${escapeAttr(item.img)}" alt="${escapeAttr(item.label || item.area)}" style="${
+                            swap
+                                ? `width:${box.height}px; height:${box.width}px; transform:rotate(${deg}deg);`
+                                : `width:100%; height:100%; transform:rotate(${deg}deg);`
+                        }">`
                         : `<div class="placeholder-box">${escapeHtml(item.label || item.area)}</div>`;
                 }
 
@@ -504,7 +510,7 @@
         }
 
         /* =====================================================================
-           4. PAN & ZOOM (Mouse + Touch)
+           3. PAN & ZOOM
         ===================================================================== */
         const viewport = document.getElementById("viewport");
         const world = document.getElementById("world");
@@ -523,8 +529,8 @@
 
         function centerMap() {
             scale = 1;
-            panX = -120;
-            panY = -120;
+            panX = -40;
+            panY = -40;
             applyTransform();
         }
 
@@ -571,7 +577,7 @@
         document.getElementById("center-btn").addEventListener("click", centerMap);
 
         /* =====================================================================
-           5. FIREBASE AUTH & FIRESTORE
+           4. FIREBASE AUTH & FIRESTORE
         ===================================================================== */
         function updateAuthUI() {
             const authBox = document.getElementById("auth-box");
@@ -615,7 +621,7 @@
         }
 
         /* =====================================================================
-           6. MODALE LOTTO / CASA
+           5. MODALE CASA
         ===================================================================== */
         const modal = document.getElementById("house-modal");
         const modalTitle = document.getElementById("modal-title");
@@ -738,7 +744,7 @@
         }
 
         /* =====================================================================
-           7. AVVIO
+           6. AVVIO
         ===================================================================== */
         buildGrid();
         buildPlacements();
