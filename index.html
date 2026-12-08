@@ -64,7 +64,6 @@
             color: var(--ink);
         }
 
-        /* Pulsanti in alto */
         .top-bar {
             position: fixed;
             top: 0;
@@ -108,7 +107,6 @@
             color: var(--paper);
         }
 
-        /* Viewport mappa */
         #viewport {
             width: 100vw;
             height: 100vh;
@@ -131,7 +129,6 @@
             will-change: transform;
         }
 
-        /* Griglia puzzle: ogni quadratino = 1 tessera attaccata all'altra */
         #puzzle-grid {
             display: grid;
             grid-template-columns: repeat(14, 80px);
@@ -171,7 +168,6 @@
             transform: rotate(270deg);
         }
 
-        /* Segno discreto solo se il file PNG non è stato trovato */
         .tile.missing-img::after {
             content: "×";
             font-size: 1.4rem;
@@ -187,7 +183,6 @@
             z-index: 5;
         }
 
-        /* Piccola etichetta solo se la casa è stata presa su Firebase */
         .house-owner-dot {
             position: absolute;
             bottom: 3px;
@@ -204,7 +199,6 @@
             padding: 0 2px;
         }
 
-        /* Controlli zoom in basso */
         .zoom-controls {
             position: fixed;
             bottom: 16px;
@@ -224,7 +218,6 @@
             justify-content: center;
         }
 
-        /* Modale casa */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -337,7 +330,7 @@
 
     <script>
         /* =====================================================================
-           1. TESSERE DEL PUZZLE (1 quadratino = 1 immagine)
+           1. TESSERE DEL PUZZLE (Stile piano irregolare a isolati)
            S = strada.png verticale (0°)
            O = strada.png orizzontale (90°)
            H = casa.png cliccabile (collegata a Firebase)
@@ -347,20 +340,20 @@
         const IMG_STRADA = "strada.png";
 
         const PUZZLE_MAP = [
-            "..H..H..S..H..H.",
-            "..H..H..S..H..H.",
-            "OOOOOOOOOOOOOOOO", // O = strada girata di 90° (orizzontale)
-            "..H..H..S..H..H.",
-            "..H..H..S..H..H.",
-            "........S.......",
-            "..H..H..S..H..H.",
-            "..H..H..S..H..H.",
-            "OOOOOOOOOOOOOOOO",
-            "..H..H..S..H..H.",
-            "..H..H..S..H..H.",
-            "........S.......",
-            "..H..H..S..H..H.",
-            "..H..H..S..H..H."
+            ".H.S..H..S.H..",
+            "...S.....S....",
+            "OOOOOO.OOOOOOO",
+            ".H.S..H..S..H.",
+            "...S.H...S....",
+            "...S.....S.H..",
+            "OOOOO.OOOOOOOO",
+            ".H.S..S..S..H.",
+            "...S..S..S....",
+            "....OOOOOO.H..",
+            ".H..S....S....",
+            "....S.H..S..H.",
+            "OOOOOO.OOOOOOO",
+            "..H.S....S.H.."
         ];
 
         let currentUser = null;
@@ -375,7 +368,6 @@
             let houseIndex = 1;
 
             PUZZLE_MAP.forEach((rowStr) => {
-                // Assicura esattamente 14 quadratini per riga
                 const cells = rowStr.slice(0, 14).split("");
                 cells.forEach((ch) => {
                     const tile = document.createElement("div");
