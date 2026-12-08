@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sketch Town — Isolati 24x24</title>
+    <title>Puzzle Town</title>
 
     <!-- Firebase SDK -->
     <script type="module">
@@ -44,9 +44,7 @@
         :root {
             --paper: #faf9f6;
             --ink: #181818;
-            --cell-border: #d8d5ce;
-            --block-bg: #f1efe9;
-            --park-bg: #e7ece4;
+            --grid-line: #e2dfd7;
         }
 
         * {
@@ -66,6 +64,7 @@
             color: var(--ink);
         }
 
+        /* Pulsanti in alto */
         .top-bar {
             position: fixed;
             top: 0;
@@ -75,23 +74,11 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 14px 18px;
+            padding: 12px 16px;
             pointer-events: none;
         }
 
-        .site-logo {
-            pointer-events: auto;
-            background: rgba(250, 249, 246, 0.88);
-            backdrop-filter: blur(4px);
-            border: 2px solid var(--ink);
-            border-radius: 6px;
-            padding: 7px 13px;
-            font-weight: 700;
-            font-size: 1rem;
-            box-shadow: 3px 3px 0 var(--ink);
-        }
-
-        .auth-box {
+        .top-left, .top-right {
             pointer-events: auto;
             display: flex;
             align-items: center;
@@ -99,12 +86,12 @@
         }
 
         .sketch-btn {
-            background: var(--paper);
+            background: rgba(250, 249, 246, 0.92);
             color: var(--ink);
             border: 2px solid var(--ink);
             border-radius: 6px;
-            padding: 8px 14px;
-            font-size: 0.85rem;
+            padding: 8px 13px;
+            font-size: 0.82rem;
             font-weight: 700;
             cursor: pointer;
             box-shadow: 3px 3px 0 var(--ink);
@@ -121,6 +108,7 @@
             color: var(--paper);
         }
 
+        /* Viewport mappa */
         #viewport {
             width: 100vw;
             height: 100vh;
@@ -143,108 +131,92 @@
             will-change: transform;
         }
 
-        /* Griglia 24x24 a celle attaccate */
-        #grid-layer {
+        /* Griglia puzzle: ogni quadratino = 1 tessera attaccata all'altra */
+        #puzzle-grid {
             display: grid;
-            grid-template-columns: repeat(24, 64px);
-            grid-template-rows: repeat(24, 64px);
-            width: calc(24 * 64px);
-            height: calc(24 * 64px);
-            border-top: 1px solid var(--cell-border);
-            border-left: 1px solid var(--cell-border);
+            grid-template-columns: repeat(14, 80px);
+            grid-template-rows: repeat(14, 80px);
+            width: calc(14 * 80px);
+            height: calc(14 * 80px);
         }
 
-        .grid-cell {
-            width: 64px;
-            height: 64px;
-            border-right: 1px solid var(--cell-border);
-            border-bottom: 1px solid var(--cell-border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.6rem;
-            color: #a6a298;
-            background: transparent;
-        }
-
-        #items-layer {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-        }
-
-        .placed-item {
-            position: absolute;
-            pointer-events: auto;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+        .tile {
+            width: 80px;
+            height: 80px;
+            position: relative;
             overflow: hidden;
+            border: 1px solid var(--grid-line);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .placed-item img.rotatable-img {
-            object-fit: fill;
+        .tile img.tile-img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
             display: block;
             pointer-events: none;
         }
 
-        .placeholder-box {
-            width: 100%;
-            height: 100%;
-            border: 1.5px solid #2b2b2b;
-            background: var(--block-bg);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.68rem;
-            font-weight: 700;
-            text-align: center;
-            padding: 3px;
+        .tile img.rot-90 {
+            transform: rotate(90deg);
         }
 
-        .placeholder-box.park {
-            background: var(--park-bg);
-            border-style: dashed;
+        .tile img.rot-180 {
+            transform: rotate(180deg);
         }
 
-        .placed-item.clickable {
+        .tile img.rot-270 {
+            transform: rotate(270deg);
+        }
+
+        /* Segno discreto solo se il file PNG non è stato trovato */
+        .tile.missing-img::after {
+            content: "×";
+            font-size: 1.4rem;
+            color: #999;
+        }
+
+        .tile.house {
             cursor: pointer;
         }
 
-        .placed-item.clickable:hover {
+        .tile.house:hover {
             outline: 2px solid var(--ink);
-            z-index: 10;
+            z-index: 5;
         }
 
-        .item-tag {
+        /* Piccola etichetta solo se la casa è stata presa su Firebase */
+        .house-owner-dot {
             position: absolute;
-            bottom: 2px;
-            z-index: 5;
-            background: var(--paper);
+            bottom: 3px;
+            left: 3px;
+            right: 3px;
+            background: rgba(250, 249, 246, 0.92);
             border: 1px solid var(--ink);
-            padding: 0 4px;
             font-size: 0.58rem;
             font-weight: 700;
-            max-width: 95%;
+            text-align: center;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            padding: 0 2px;
         }
 
+        /* Controlli zoom in basso */
         .zoom-controls {
             position: fixed;
-            bottom: 18px;
-            right: 18px;
+            bottom: 16px;
+            right: 16px;
             z-index: 100;
             display: flex;
             gap: 8px;
         }
 
         .zoom-controls .sketch-btn {
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             padding: 0;
             font-size: 1.1rem;
             display: flex;
@@ -252,6 +224,7 @@
             justify-content: center;
         }
 
+        /* Modale casa */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -273,7 +246,7 @@
             border-radius: 8px;
             padding: 20px;
             width: 100%;
-            max-width: 380px;
+            max-width: 360px;
             box-shadow: 6px 6px 0 var(--ink);
         }
 
@@ -333,29 +306,29 @@
 <body>
 
     <header class="top-bar">
-        <div class="site-logo" id="site-logo">SKETCH TOWN</div>
-        <div class="auth-box" id="auth-box">
+        <div class="top-left">
+            <button class="sketch-btn" id="center-btn">Mappa</button>
+        </div>
+        <div class="top-right" id="auth-box">
             <button class="sketch-btn primary" id="login-btn">Accedi con Google</button>
         </div>
     </header>
 
     <div id="viewport">
         <div id="world">
-            <div id="grid-layer"></div>
-            <div id="items-layer"></div>
+            <div id="puzzle-grid"></div>
         </div>
     </div>
 
     <div class="zoom-controls">
-        <button class="sketch-btn" id="center-btn" title="Ricentra">⌖</button>
-        <button class="sketch-btn" id="zoom-out-btn" title="Rimpicciolisci">−</button>
-        <button class="sketch-btn" id="zoom-in-btn" title="Ingrandisci">+</button>
+        <button class="sketch-btn" id="zoom-out-btn">−</button>
+        <button class="sketch-btn" id="zoom-in-btn">+</button>
     </div>
 
     <div class="modal-backdrop" id="house-modal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 id="modal-title">Dettagli</h3>
+                <h3 id="modal-title">Casa</h3>
                 <button class="close-btn" id="close-modal-btn">✕</button>
             </div>
             <div id="modal-body"></div>
@@ -364,200 +337,117 @@
 
     <script>
         /* =====================================================================
-           1. GRIGLIA COMPATTA 24x24 (Colonne A..X, Righe 1..24)
-        ===================================================================== */
-        const COLS = 24;
-        const ROWS = 24;
-        const CELL_SIZE = 64;
-
-        function colToIndex(colStr) {
-            let num = 0;
-            const clean = colStr.trim().toUpperCase();
-            for (let i = 0; i < clean.length; i++) {
-                num = num * 26 + (clean.charCodeAt(i) - 64);
-            }
-            return num - 1;
-        }
-
-        function indexToCol(idx) {
-            let n = idx + 1;
-            let str = "";
-            while (n > 0) {
-                const rem = (n - 1) % 26;
-                str = String.fromCharCode(65 + rem) + str;
-                n = Math.floor((n - 1) / 26);
-            }
-            return str;
-        }
-
-        function parseArea(coordStr) {
-            const parts = coordStr.split(":");
-            const startMatch = parts[0].trim().match(/^([A-Za-z]+)(\d+)$/);
-            if (!startMatch) return null;
-
-            const c1 = colToIndex(startMatch[1]);
-            const r1 = parseInt(startMatch[2], 10) - 1;
-
-            let c2 = c1;
-            let r2 = r1;
-
-            if (parts[1]) {
-                const endMatch = parts[1].trim().match(/^([A-Za-z]+)(\d+)$/);
-                if (endMatch) {
-                    c2 = colToIndex(endMatch[1]);
-                    r2 = parseInt(endMatch[2], 10) - 1;
-                }
-            }
-
-            const minCol = Math.max(0, Math.min(c1, c2));
-            const maxCol = Math.min(COLS - 1, Math.max(c1, c2));
-            const minRow = Math.max(0, Math.min(r1, r2));
-            const maxRow = Math.min(ROWS - 1, Math.max(r1, r2));
-
-            return {
-                left: minCol * CELL_SIZE,
-                top: minRow * CELL_SIZE,
-                width: (maxCol - minCol + 1) * CELL_SIZE,
-                height: (maxRow - minRow + 1) * CELL_SIZE
-            };
-        }
-
-        /* =====================================================================
-           2. CITTÀ AD ISOLATI (Stile quartiere con strade, parco e case)
-           - strada.png ruotata di 90° per le strade orizzontali
-           - strada.png a 0° per le strade verticali
-           - casa.png per i lotti cliccabili collegati a Firebase
-           - segnaposto per isolati / parco / piazza in attesa di disegni
+           1. TESSERE DEL PUZZLE (1 quadratino = 1 immagine)
+           S = strada.png verticale (0°)
+           O = strada.png orizzontale (90°)
+           H = casa.png cliccabile (collegata a Firebase)
+           . = quadratino vuoto
         ===================================================================== */
         const IMG_CASA = "casa.png";
         const IMG_STRADA = "strada.png";
 
-        const PLACEMENTS = [
-            // Strade verticali (colonne I e Q)
-            { area: "I1:I24", label: "STRADA", img: IMG_STRADA, rotate: 0, kind: "decor" },
-            { area: "Q1:Q24", label: "STRADA", img: IMG_STRADA, rotate: 0, kind: "decor" },
-
-            // Strade orizzontali (righe 8 e 17)
-            { area: "A8:H8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-            { area: "J8:P8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-            { area: "R8:X8",   label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-
-            { area: "A17:H17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-            { area: "J17:P17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-            { area: "R17:X17", label: "STRADA", img: IMG_STRADA, rotate: 90, kind: "decor" },
-
-            // Isolato 1 (in alto a sinistra): case + edificio segnaposto
-            { area: "B2:C3", label: "CASA 1", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_01" },
-            { area: "F2:G3", label: "CASA 2", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_02" },
-            { area: "B5:G6", label: "ISOLATO NORD-OVEST", img: "", kind: "decor" },
-
-            // Isolato 2 (in alto al centro): piazza / palazzo segnaposto + casa
-            { area: "K2:O4", label: "PIAZZA NORD", img: "", kind: "decor" },
-            { area: "L5:M6", label: "CASA 3", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_03" },
-
-            // Isolato 3 (in alto a destra): grande parco / giardino
-            { area: "S2:W6", label: "PARCO CITTA", img: "", kind: "decor", isPark: true },
-
-            // Isolato 4 (centro sinistra): case + isolato
-            { area: "B10:C11", label: "CASA 4", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_04" },
-            { area: "F10:G11", label: "CASA 5", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_05" },
-            { area: "B13:G15", label: "ISOLATO OVEST", img: "", kind: "decor" },
-
-            // Isolato 5 (centro): parco centrale + casa
-            { area: "K10:O13", label: "PARCO CENTRALE", img: "", kind: "decor", isPark: true },
-            { area: "L14:M15", label: "CASA 6", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_06" },
-
-            // Isolato 6 (centro destra): case
-            { area: "S10:T11", label: "CASA 7", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_07" },
-            { area: "V13:W14", label: "CASA 8", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_08" },
-
-            // Isolato 7 (in basso): case lungo la strada
-            { area: "C19:D20", label: "CASA 9",  img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_09" },
-            { area: "L19:M20", label: "CASA 10", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_10" },
-            { area: "S19:T20", label: "CASA 11", img: IMG_CASA, rotate: 0, kind: "house", houseId: "house_11" },
-            { area: "K21:P22", label: "ISOLATO SUD", img: "", kind: "decor" }
+        const PUZZLE_MAP = [
+            "..H..H..S..H..H.",
+            "..H..H..S..H..H.",
+            "OOOOOOOOOOOOOOOO", // O = strada girata di 90° (orizzontale)
+            "..H..H..S..H..H.",
+            "..H..H..S..H..H.",
+            "........S.......",
+            "..H..H..S..H..H.",
+            "..H..H..S..H..H.",
+            "OOOOOOOOOOOOOOOO",
+            "..H..H..S..H..H.",
+            "..H..H..S..H..H.",
+            "........S.......",
+            "..H..H..S..H..H.",
+            "..H..H..S..H..H."
         ];
 
         let currentUser = null;
         let housesData = {};
+        const houseTileElements = [];
 
-        function buildGrid() {
-            const gridLayer = document.getElementById("grid-layer");
-            gridLayer.innerHTML = "";
+        function buildPuzzleGrid() {
+            const grid = document.getElementById("puzzle-grid");
+            grid.innerHTML = "";
+            houseTileElements.length = 0;
 
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
-                    const cell = document.createElement("div");
-                    cell.className = "grid-cell";
-                    cell.textContent = `${indexToCol(c)}${r + 1}`;
-                    gridLayer.appendChild(cell);
-                }
-            }
+            let houseIndex = 1;
+
+            PUZZLE_MAP.forEach((rowStr) => {
+                // Assicura esattamente 14 quadratini per riga
+                const cells = rowStr.slice(0, 14).split("");
+                cells.forEach((ch) => {
+                    const tile = document.createElement("div");
+                    tile.className = "tile";
+
+                    if (ch === "S") {
+                        const img = document.createElement("img");
+                        img.className = "tile-img";
+                        img.src = IMG_STRADA;
+                        img.alt = "";
+                        img.onerror = () => tile.classList.add("missing-img");
+                        tile.appendChild(img);
+                    } else if (ch === "O") {
+                        const img = document.createElement("img");
+                        img.className = "tile-img rot-90";
+                        img.src = IMG_STRADA;
+                        img.alt = "";
+                        img.onerror = () => tile.classList.add("missing-img");
+                        tile.appendChild(img);
+                    } else if (ch === "H") {
+                        const houseId = `house_${String(houseIndex).padStart(2, "0")}`;
+                        houseIndex++;
+
+                        tile.classList.add("house");
+                        const img = document.createElement("img");
+                        img.className = "tile-img";
+                        img.src = IMG_CASA;
+                        img.alt = "";
+                        img.onerror = () => tile.classList.add("missing-img");
+                        tile.appendChild(img);
+
+                        const tag = document.createElement("div");
+                        tag.className = "house-owner-dot";
+                        tag.style.display = "none";
+                        tile.appendChild(tag);
+
+                        houseTileElements.push({ houseId, tag });
+
+                        tile.addEventListener("click", (e) => {
+                            if (wasDragging) return;
+                            e.stopPropagation();
+                            openHouseModal(houseId);
+                        });
+                    }
+
+                    grid.appendChild(tile);
+                });
+            });
+
+            refreshHouseTags();
         }
 
-        function buildPlacements() {
-            const itemsLayer = document.getElementById("items-layer");
-            itemsLayer.innerHTML = "";
-
-            PLACEMENTS.forEach((item) => {
-                const box = parseArea(item.area);
-                if (!box) return;
-
-                const el = document.createElement("div");
-                el.className = "placed-item";
-                el.style.left = `${box.left}px`;
-                el.style.top = `${box.top}px`;
-                el.style.width = `${box.width}px`;
-                el.style.height = `${box.height}px`;
-
-                const deg = Number(item.rotate) || 0;
-                const swap = deg === 90 || deg === 270;
-
-                if (item.kind === "house" && item.houseId) {
-                    el.classList.add("clickable");
-                    const data = housesData[item.houseId];
-                    const title = data ? data.siteName : (item.label || item.area);
-
-                    const imgContent = item.img
-                        ? `<img class="rotatable-img" src="${escapeAttr(item.img)}" alt="${escapeAttr(title)}" style="${
-                            swap
-                                ? `width:${box.height}px; height:${box.width}px; transform:rotate(${deg}deg);`
-                                : `width:100%; height:100%; transform:rotate(${deg}deg);`
-                        }">`
-                        : `<div class="placeholder-box">${escapeHtml(item.area)}</div>`;
-
-                    el.innerHTML = `
-                        ${imgContent}
-                        <div class="item-tag">${escapeHtml(title)}</div>
-                    `;
-
-                    el.addEventListener("click", (e) => {
-                        if (wasDragging) return;
-                        e.stopPropagation();
-                        openHouseModal(item.houseId, item.area);
-                    });
+        function refreshHouseTags() {
+            houseTileElements.forEach(({ houseId, tag }) => {
+                const data = housesData[houseId];
+                if (data && data.siteName) {
+                    tag.textContent = data.siteName;
+                    tag.style.display = "block";
                 } else {
-                    const parkClass = item.isPark ? "park" : "";
-                    el.innerHTML = item.img
-                        ? `<img class="rotatable-img" src="${escapeAttr(item.img)}" alt="${escapeAttr(item.label || item.area)}" style="${
-                            swap
-                                ? `width:${box.height}px; height:${box.width}px; transform:rotate(${deg}deg);`
-                                : `width:100%; height:100%; transform:rotate(${deg}deg);`
-                        }">`
-                        : `<div class="placeholder-box ${parkClass}">${escapeHtml(item.label || item.area)}</div>`;
+                    tag.textContent = "";
+                    tag.style.display = "none";
                 }
-
-                itemsLayer.appendChild(el);
             });
         }
 
         /* =====================================================================
-           3. PAN & ZOOM
+           2. PAN & ZOOM
         ===================================================================== */
         const viewport = document.getElementById("viewport");
         const world = document.getElementById("world");
 
-        let scale = 0.85;
+        let scale = 1;
         let panX = 0;
         let panY = 0;
         let isPointerDown = false;
@@ -570,16 +460,16 @@
         }
 
         function centerMap() {
-            scale = 0.85;
-            const worldW = COLS * CELL_SIZE * scale;
-            const worldH = ROWS * CELL_SIZE * scale;
-            panX = (window.innerWidth - worldW) / 2;
-            panY = (window.innerHeight - worldH) / 2;
+            scale = Math.min(window.innerWidth, window.innerHeight) / (14 * 80) * 1.15;
+            scale = Math.max(0.55, Math.min(1.5, scale));
+            const size = 14 * 80 * scale;
+            panX = (window.innerWidth - size) / 2;
+            panY = (window.innerHeight - size) / 2;
             applyTransform();
         }
 
         function zoomAt(factor, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
-            const newScale = Math.min(2.2, Math.max(0.4, scale * factor));
+            const newScale = Math.min(2.5, Math.max(0.4, scale * factor));
             const ratio = newScale / scale;
             panX = cx - (cx - panX) * ratio;
             panY = cy - (cy - panY) * ratio;
@@ -621,14 +511,14 @@
         document.getElementById("center-btn").addEventListener("click", centerMap);
 
         /* =====================================================================
-           4. FIREBASE AUTH & FIRESTORE
+           3. FIREBASE AUTH & FIRESTORE
         ===================================================================== */
         function updateAuthUI() {
             const authBox = document.getElementById("auth-box");
             if (currentUser) {
                 const shortName = (currentUser.displayName || "Utente").split(" ")[0];
                 authBox.innerHTML = `
-                    <span class="site-logo" style="font-size:0.8rem;">${escapeHtml(shortName)}</span>
+                    <button class="sketch-btn" id="user-badge">${escapeHtml(shortName)}</button>
                     <button class="sketch-btn" id="logout-btn">Esci</button>
                 `;
                 document.getElementById("logout-btn").addEventListener("click", () => {
@@ -638,7 +528,6 @@
                 authBox.innerHTML = `<button class="sketch-btn primary" id="login-btn">Accedi con Google</button>`;
                 document.getElementById("login-btn").addEventListener("click", triggerLogin);
             }
-            buildPlacements();
         }
 
         function triggerLogin() {
@@ -654,7 +543,7 @@
                 snap.forEach((d) => {
                     housesData[d.id] = d.data();
                 });
-                buildPlacements();
+                refreshHouseTags();
             } catch (err) {
                 console.error("Errore caricamento dati:", err);
             }
@@ -665,7 +554,7 @@
         }
 
         /* =====================================================================
-           5. MODALE CASA
+           4. MODALE CASA
         ===================================================================== */
         const modal = document.getElementById("house-modal");
         const modalTitle = document.getElementById("modal-title");
@@ -676,16 +565,15 @@
             if (e.target === modal) modal.classList.remove("open");
         });
 
-        function openHouseModal(houseId, areaCoord) {
+        function openHouseModal(houseId) {
             const data = housesData[houseId];
             const isMine = currentUser && data && data.ownerUid === currentUser.uid;
             const myExistingHouse = currentUser ? getUserExistingHouseId(currentUser.uid) : null;
 
-            modalTitle.textContent = data ? data.siteName : `Cella ${areaCoord}`;
+            modalTitle.textContent = data ? data.siteName : houseId.replace("_", " ").toUpperCase();
 
             if (isMine) {
                 modalBody.innerHTML = `
-                    <p class="info-note">Cella ${escapeHtml(areaCoord)} — la tua postazione.</p>
                     <label>Nome sito</label>
                     <input type="text" id="edit-site-name" maxlength="25" value="${escapeAttr(data.siteName || "")}">
                     <label>Link sito</label>
@@ -701,7 +589,7 @@
                 document.getElementById("release-house-btn").addEventListener("click", () => releaseHouse(houseId));
             } else if (data) {
                 modalBody.innerHTML = `
-                    <p class="info-note">${escapeHtml(data.note || "Nessuna nota.")}</p>
+                    <p class="info-note">${escapeHtml(data.note || "")}</p>
                     ${data.siteUrl
                         ? `<a class="sketch-btn primary" style="text-decoration:none; display:inline-block;" href="${escapeAttr(data.siteUrl)}" target="_blank" rel="noopener">Visita sito →</a>`
                         : ""
@@ -709,7 +597,6 @@
                 `;
             } else if (currentUser && !myExistingHouse) {
                 modalBody.innerHTML = `
-                    <p class="info-note">Cella ${escapeHtml(areaCoord)} libera. Compila per prenderla:</p>
                     <label>Nome sito *</label>
                     <input type="text" id="edit-site-name" maxlength="25">
                     <label>Link sito *</label>
@@ -722,10 +609,10 @@
                 `;
                 document.getElementById("save-house-btn").addEventListener("click", () => saveHouse(houseId));
             } else if (currentUser && myExistingHouse) {
-                modalBody.innerHTML = `<p class="info-note">Hai già occupato un'altra cella. Liberala prima per spostarti.</p>`;
+                modalBody.innerHTML = `<p class="info-note">Hai già occupato un'altra casa. Liberala prima per spostarti.</p>`;
             } else {
                 modalBody.innerHTML = `
-                    <p class="info-note">Accedi con Google per prendere questa cella.</p>
+                    <p class="info-note">Accedi con Google per prendere questa casa.</p>
                     <div class="modal-actions">
                         <button class="sketch-btn primary" id="modal-login-btn">Accedi con Google</button>
                     </div>
@@ -754,7 +641,7 @@
             try {
                 await window.setDoc(window.doc(window.appDb, "houses", houseId), payload);
                 housesData[houseId] = payload;
-                buildPlacements();
+                refreshHouseTags();
                 modal.classList.remove("open");
             } catch (err) {
                 console.error(err);
@@ -764,11 +651,11 @@
 
         async function releaseHouse(houseId) {
             if (!currentUser) return;
-            if (!confirm("Vuoi liberare questa cella?")) return;
+            if (!confirm("Vuoi liberare questa casa?")) return;
             try {
                 await window.deleteDoc(window.doc(window.appDb, "houses", houseId));
                 delete housesData[houseId];
-                buildPlacements();
+                refreshHouseTags();
                 modal.classList.remove("open");
             } catch (err) {
                 console.error(err);
@@ -788,10 +675,9 @@
         }
 
         /* =====================================================================
-           6. AVVIO
+           5. AVVIO
         ===================================================================== */
-        buildGrid();
-        buildPlacements();
+        buildPuzzleGrid();
         centerMap();
 
         window.addEventListener("firebase-ready", () => {
