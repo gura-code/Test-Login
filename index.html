@@ -2,13 +2,14 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quartier Generale & Giornale Personale</title>
-    <!-- Google Fonts & Firebase SDK -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sketch Town — Città Interattiva</title>
+
+    <!-- Firebase SDK (Mantenuta la tua configurazione) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, updateDoc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAmFS014XYQ8b3pJ5iz2g5m8kwiqgizuBY",
@@ -29,505 +30,800 @@
         window.googleProvider = provider;
         window.signInWithPopup = signInWithPopup;
         window.signOut = signOut;
-        window.signInWithRedirect = window.signInWithRedirect;
         window.onAuthStateChanged = onAuthStateChanged;
         window.collection = collection;
-        window.addDoc = addDoc;
         window.getDocs = getDocs;
         window.deleteDoc = deleteDoc;
         window.doc = doc;
-        window.updateDoc = updateDoc;
         window.setDoc = setDoc;
-        window.getDoc = getDoc;
+
+        // Avvia l'app appena Firebase è pronto
+        window.dispatchEvent(new Event('firebase-ready'));
     </script>
+
     <style>
         :root {
-            --bg-color: #fdfdfd;
-            --text-color: #222222;
-            --card-bg: #ffffff;
-            --border-color: #e0e0e0;
-            --accent-color: #333333;
-            --hover-color: #555555;
-        }
-
-        body.dark-mode {
-            --bg-color: #121212;
-            --text-color: #e0e0e0;
-            --card-bg: #1e1e1e;
-            --border-color: #333333;
-            --accent-color: #e0e0e0;
-            --hover-color: #ffffff;
+            --paper: #faf9f6;
+            --ink: #181818;
+            --pencil: #7a7a7a;
+            --grid-line: rgba(0, 0, 0, 0.05);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: "Courier New", Courier, monospace;
         }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            transition: background 0.3s, color 0.3s;
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--paper);
+            color: var(--ink);
         }
 
-        header {
-            border-bottom: 1px solid var(--border-color);
-            padding: 15px 30px;
+        /* Barra superiore trasparente stile mappa */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: var(--card-bg);
+            padding: 14px 18px;
+            pointer-events: none; /* Lascia trascinare la mappa sotto gli spazi vuoti */
         }
 
-        .logo {
+        .site-logo {
+            pointer-events: auto;
+            background: rgba(250, 249, 246, 0.85);
+            backdrop-filter: blur(4px);
+            border: 2px solid var(--ink);
+            border-radius: 6px;
+            padding: 7px 13px;
             font-weight: 700;
-            font-size: 1.1rem;
-            letter-spacing: -0.5px;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            box-shadow: 3px 3px 0 var(--ink);
         }
 
-        nav {
+        .auth-box {
+            pointer-events: auto;
             display: flex;
-            gap: 20px;
+            align-items: center;
+            gap: 8px;
         }
 
-        nav button {
-            background: none;
-            border: none;
-            color: var(--text-color);
-            cursor: pointer;
-            font-size: 0.95rem;
-            padding: 5px 10px;
-            border-radius: 4px;
-            transition: background 0.2s;
-        }
-
-        nav button.active, nav button:hover {
-            background: var(--border-color);
-        }
-
-        main {
-            flex: 1;
-            max-width: 900px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 30px 20px;
-        }
-
-        .page {
-            display: none;
-        }
-
-        .page.active {
-            display: block;
-        }
-
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        h2 {
-            font-size: 1.3rem;
-            margin-bottom: 15px;
-            font-weight: 600;
-        }
-
-        input, textarea, select {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 12px;
-            border: 1px solid var(--border-color);
+        .sketch-btn {
+            background: var(--paper);
+            color: var(--ink);
+            border: 2px solid var(--ink);
             border-radius: 6px;
-            background: var(--bg-color);
-            color: var(--text-color);
-            font-size: 0.95rem;
-        }
-
-        button.btn {
-            background: var(--accent-color);
-            color: #fff;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 500;
-            font-size: 0.9rem;
-            transition: opacity 0.2s;
-        }
-
-        button.btn:hover {
-            opacity: 0.85;
-        }
-
-        .news-item {
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 15px;
-            margin-bottom: 15px;
-        }
-
-        .news-item:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-        }
-
-        .news-meta {
-            font-size: 0.8rem;
-            color: #777;
-            margin-bottom: 5px;
-        }
-
-        .news-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .news-summary {
-            font-size: 0.95rem;
-            margin-bottom: 10px;
-            line-height: 1.4;
-        }
-
-        .news-link {
+            padding: 8px 14px;
             font-size: 0.85rem;
-            color: var(--text-color);
-            text-decoration: underline;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--ink);
+            transition: transform 0.1s, box-shadow 0.1s;
         }
 
-        #login-screen {
+        .sketch-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--ink);
+        }
+
+        .sketch-btn.primary {
+            background: var(--ink);
+            color: var(--paper);
+        }
+
+        /* Area Mappa a Schermo Intero */
+        #viewport {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            cursor: grab;
+            touch-action: none;
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        #viewport:active {
+            cursor: grabbing;
+        }
+
+        #world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        /* Celle della griglia */
+        .tile {
+            position: absolute;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 80vh;
-            text-align: center;
         }
 
-        .audio-player-bar {
+        .tile img.asset-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        /* Segnaposto Strada */
+        .road-placeholder {
+            width: 100%;
+            height: 100%;
+            background: #eceae4;
+            border-top: 2px dashed #999;
+            border-bottom: 2px dashed #999;
+        }
+
+        .road-placeholder.vertical {
+            border-top: none;
+            border-bottom: none;
+            border-left: 2px dashed #999;
+            border-right: 2px dashed #999;
+        }
+
+        .road-placeholder.cross {
+            border: 2px dashed #999;
+        }
+
+        /* Segnaposto Albero / Verde */
+        .tree-placeholder {
+            width: 72%;
+            height: 72%;
             display: flex;
-            gap: 10px;
             align-items: center;
-            margin-top: 10px;
+            justify-content: center;
+            opacity: 0.85;
+        }
+
+        /* Lotti Casa Cliccabili */
+        .house-tile {
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .house-tile:hover {
+            transform: scale(1.06);
+            z-index: 10;
+        }
+
+        .house-badge {
+            position: absolute;
+            bottom: 4px;
+            background: var(--paper);
+            border: 1.5px solid var(--ink);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            white-space: nowrap;
+            max-width: 115px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 1.5px 1.5px 0 var(--ink);
+        }
+
+        .house-tile.free .house-badge {
+            border-style: dashed;
+            color: var(--pencil);
+            border-color: var(--pencil);
+            box-shadow: none;
+        }
+
+        .house-tile.mine .house-badge {
+            background: var(--ink);
+            color: var(--paper);
+        }
+
+        /* Controlli Zoom in basso a destra */
+        .zoom-controls {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 100;
+            display: flex;
+            gap: 8px;
+        }
+
+        .zoom-controls .sketch-btn {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Modale / Scheda Casa */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 24, 24, 0.35);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--paper);
+            border: 2.5px solid var(--ink);
+            border-radius: 8px;
+            padding: 20px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 6px 6px 0 var(--ink);
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1.5px dashed var(--ink);
+        }
+
+        .modal-header h3 {
+            font-size: 1.05rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: 1.5px solid var(--ink);
+            border-radius: 4px;
+            width: 28px;
+            height: 28px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .modal-card label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .modal-card input,
+        .modal-card textarea {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            border: 1.5px solid var(--ink);
+            border-radius: 5px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.85rem;
+            user-select: text;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+
+        .info-note {
+            font-size: 0.85rem;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .visit-link {
+            display: inline-block;
+            text-decoration: none;
+            margin-top: 6px;
         }
     </style>
 </head>
 <body>
 
-    <!-- Schermata Login -->
-    <div id="login-screen">
-        <div class="card" style="max-width: 400px; width: 100%;">
-            <h2>Quartier Generale</h2>
-            <p style="margin-bottom: 20px; font-size: 0.9rem; color: #666;">Accedi con il tuo account Google per entrare nello spazio privato.</p>
-            <button class="btn" id="login-btn" style="width: 100%;">Accedi con Google</button>
+    <!-- Barra superiore trasparente -->
+    <header class="top-bar">
+        <!-- Quando avrai il logo PNG trasparente, puoi sostituire il testo con <img src="..."> -->
+        <div class="site-logo" id="site-logo">SKETCH TOWN</div>
+
+        <div class="auth-box" id="auth-box">
+            <button class="sketch-btn" id="login-btn">Accedi con Google</button>
+        </div>
+    </header>
+
+    <!-- Mappa interattiva a schermo intero -->
+    <div id="viewport">
+        <div id="world"></div>
+    </div>
+
+    <!-- Controlli zoom e ricentra -->
+    <div class="zoom-controls">
+        <button class="sketch-btn" id="center-btn" title="Ricentra mappa">⌖</button>
+        <button class="sketch-btn" id="zoom-out-btn" title="Rimpicciolisci">−</button>
+        <button class="sketch-btn" id="zoom-in-btn" title="Ingrandisci">+</button>
+    </div>
+
+    <!-- Scheda che si apre toccando una casa -->
+    <div class="modal-backdrop" id="house-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">Lotto</h3>
+                <button class="close-btn" id="close-modal-btn">✕</button>
+            </div>
+            <div id="modal-body"></div>
         </div>
     </div>
 
-    <!-- Applicazione Principale -->
-    <div id="app-screen" style="display: none;">
-        <header>
-            <div class="logo" id="app-title">Il Mio Spazio</div>
-            <nav>
-                <button onclick="switchPage('news')" id="nav-news" class="active">Giornale</button>
-                <button onclick="switchPage('profile')" id="nav-profile">Profilo</button>
-                <button onclick="switchPage('routine')" id="nav-routine">Studio</button>
-                <button onclick="switchPage('calendar')" id="nav-calendar">Calendario</button>
-            </nav>
-            <button class="btn" onclick="logout()" style="padding: 5px 10px; font-size: 0.8rem;">Esci</button>
-        </header>
-
-        <main>
-            <!-- PAGINA 1: GIORNALE & NOTIZIE (Stile TG1 / Rai / Fonti esterne) -->
-            <div id="page-news" class="page active">
-                <div class="card">
-                    <h2>Aggiungi Notizia o Articolo dalla Rete</h2>
-                    <input type="text" id="news-title-input" placeholder="Titolo della notizia...">
-                    <textarea id="news-summary-input" placeholder="Breve sintesi o appunti personali..." rows="3"></textarea>
-                    <input type="text" id="news-url-input" placeholder="Link alla fonte originale (es. ansa.it, rainews.it)...">
-                    <button class="btn" onclick="addNewsItem()">Salva Notizia</button>
-                </div>
-
-                <div class="card">
-                    <h2>Il Tuo Giornale Personale</h2>
-                    <div id="news-feed">
-                        <!-- Le notizie caricate appariranno qui -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- PAGINA 2: PROFILO -->
-            <div id="page-profile" class="page">
-                <div class="card">
-                    <h2>Personalizza Profilo</h2>
-                    <label style="font-size: 0.85rem;">Nome / Testata:</label>
-                    <input type="text" id="profile-name" placeholder="Il tuo nome">
-                    <label style="font-size: 0.85rem;">Link Immagine Profilo (URL):</label>
-                    <input type="text" id="profile-avatar" placeholder="https://...">
-                    <label style="font-size: 0.85rem;">Tema Grafico:</label>
-                    <select id="profile-theme" onchange="changeTheme()">
-                        <option value="light">Chiaro (Minimale)</option>
-                        <option value="dark">Scuro</option>
-                    </select>
-                    <button class="btn" onclick="saveProfile()" style="margin-top: 10px;">Salva Modifiche</button>
-                </div>
-            </div>
-
-            <!-- PAGINA 3: STUDIO & ROUTINE -->
-            <div id="page-routine" class="page">
-                <div class="card">
-                    <h2>Timer Studio (Pomodoro)</h2>
-                    <div style="font-size: 2.5rem; font-weight: 700; text-align: center; margin: 15px 0;" id="timer-display">25:00</div>
-                    <div style="display: flex; gap: 10px; justify-content: center;">
-                        <button class="btn" onclick="startTimer()">Avvia</button>
-                        <button class="btn" onclick="pauseTimer()" style="background: #777;">Pausa</button>
-                        <button class="btn" onclick="resetTimer()" style="background: #555;">Reset</button>
-                    </div>
-                </div>
-                <div class="card">
-                    <h2>Blocco Note Rapido</h2>
-                    <textarea id="quick-notes" placeholder="Scrivi qui i tuoi pensieri o le cose da fare..." rows="5" oninput="autoSaveNotes()"></textarea>
-                </div>
-            </div>
-
-            <!-- PAGINA 4: CALENDARIO -->
-            <div id="page-calendar" class="page">
-                <div class="card">
-                    <h2>Scadenze & Promemoria</h2>
-                    <input type="date" id="cal-date">
-                    <input type="text" id="cal-text" placeholder="Descrizione impegno...">
-                    <button class="btn" onclick="addCalendarEvent()">Aggiungi Promemoria</button>
-                </div>
-                <div class="card">
-                    <h2>Agenda</h2>
-                    <div id="calendar-list"></div>
-                </div>
-            </div>
-        </main>
-    </div>
-
     <script>
-        // Gestione Navigazione Pagine
-        function switchPage(pageId) {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-            document.getElementById('page-' + pageId).classList.add('active');
-            document.getElementById('nav-' + pageId).classList.add('active');
+        /* =====================================================================
+           1. SEGNAPOSTO IMMAGINI (Incolla qui i tuoi URL PNG da GitHub Pages)
+           Lascia "" per usare i disegni segnaposto a matita integrati.
+        ===================================================================== */
+        const ASSETS = {
+            roadH: "",       // Es. "https://seea-star.github.io/.../strada-orizzontale.png"
+            roadV: "",       // Es. "https://seea-star.github.io/.../strada-verticale.png"
+            roadCross: "",   // Es. "https://seea-star.github.io/.../incrocio.png"
+            tree: "",        // Es. "https://seea-star.github.io/.../albero.png"
+            houseFree: "",   // Es. "https://seea-star.github.io/.../casa-libera.png"
+            houseTaken: ""   // Es. "https://seea-star.github.io/.../casa-occupata.png"
+        };
+
+        /* =====================================================================
+           2. LAYOUT DELLA CITTÀ A BLOCCHI (Griglia 12x12 ripetibile)
+           Legenda:
+           . = erba vuota
+           T = albero ripetuto
+           - = strada orizzontale
+           | = strada verticale
+           + = incrocio
+           H = lotto casa cliccabile
+        ===================================================================== */
+        const TILE_SIZE = 120;
+        const CITY_MAP = [
+            "T.T.T|T.T.T.",
+            ".H.H.|.H.H.T",
+            "-----+-----.",
+            "T.H..|.H.H.T",
+            ".T.H.|..T...",
+            "-----+-----.",
+            ".H..T|.H..H.",
+            "T.H..|..H..T",
+            "-----+-----.",
+            ".T.H.|.H.T..",
+            "..T..|..T..T",
+            "T..T.|.T..T."
+        ];
+
+        let currentUser = null;
+        let housesData = {}; // Mappa houseId -> dati da Firestore
+        let houseSlots = []; // Elenco dei lotti generati dalla griglia
+
+        /* =====================================================================
+           3. DISEGNI SEGNAPOSTO IN STILE MATITA / PENNARELLO (SVG)
+        ===================================================================== */
+        function getPlaceholderHTML(type) {
+            if (type === "roadH") {
+                return ASSETS.roadH
+                    ? `<img class="asset-img" src="${ASSETS.roadH}" alt="">`
+                    : `<div class="road-placeholder"></div>`;
+            }
+            if (type === "roadV") {
+                return ASSETS.roadV
+                    ? `<img class="asset-img" src="${ASSETS.roadV}" alt="">`
+                    : `<div class="road-placeholder vertical"></div>`;
+            }
+            if (type === "roadCross") {
+                return ASSETS.roadCross
+                    ? `<img class="asset-img" src="${ASSETS.roadCross}" alt="">`
+                    : `<div class="road-placeholder cross"></div>`;
+            }
+            if (type === "tree") {
+                if (ASSETS.tree) return `<img class="asset-img" src="${ASSETS.tree}" alt="">`;
+                return `
+                    <div class="tree-placeholder">
+                        <svg viewBox="0 0 100 100" width="76" height="76">
+                            <path d="M50 14 C30 16, 22 36, 32 50 C20 56, 26 74, 46 72 L46 88 L54 88 L54 72 C74 74, 80 56, 68 50 C78 36, 70 16, 50 14 Z"
+                                  fill="#faf9f6" stroke="#181818" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M40 42 Q50 35 58 44 M36 58 Q48 52 62 60"
+                                  fill="none" stroke="#181818" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>`;
+            }
+            if (type === "houseFree") {
+                if (ASSETS.houseFree) return `<img class="asset-img" src="${ASSETS.houseFree}" alt="">`;
+                return `
+                    <svg viewBox="0 0 100 100" width="84" height="84">
+                        <polygon points="50,16 16,46 84,46" fill="none" stroke="#7a7a7a" stroke-width="2.5" stroke-dasharray="5,4" stroke-linejoin="round"/>
+                        <rect x="24" y="46" width="52" height="36" fill="#faf9f6" stroke="#7a7a7a" stroke-width="2.5" stroke-dasharray="5,4"/>
+                        <rect x="43" y="60" width="14" height="22" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+                    </svg>`;
+            }
+            if (type === "houseTaken") {
+                if (ASSETS.houseTaken) return `<img class="asset-img" src="${ASSETS.houseTaken}" alt="">`;
+                return `
+                    <svg viewBox="0 0 100 100" width="86" height="86">
+                        <polygon points="50,14 14,46 86,46" fill="#181818" stroke="#181818" stroke-width="3" stroke-linejoin="round"/>
+                        <rect x="23" y="46" width="54" height="36" fill="#faf9f6" stroke="#181818" stroke-width="3"/>
+                        <rect x="43" y="59" width="14" height="23" fill="#181818"/>
+                        <rect x="29" y="54" width="9" height="9" fill="none" stroke="#181818" stroke-width="2"/>
+                        <rect x="62" y="54" width="9" height="9" fill="none" stroke="#181818" stroke-width="2"/>
+                    </svg>`;
+            }
+            return "";
         }
 
-        // Auth & Firebase logic
-        window.addEventListener('DOMContentLoaded', () => {
-            window.onAuthStateChanged(window.appAuth, (user) => {
-                if (user) {
-                    document.getElementById('login-screen').style.display = 'none';
-                    document.getElementById('app-screen').style.display = 'block';
-                    loadUserData(user.uid);
-                    loadNews(user.uid);
-                    loadNotes(user.uid);
+        /* =====================================================================
+           4. COSTRUZIONE DELLA MAPPA E AGGIORNAMENTO CASE
+        ===================================================================== */
+        function buildCity() {
+            const world = document.getElementById("world");
+            world.innerHTML = "";
+            houseSlots = [];
+
+            const rows = CITY_MAP.length;
+            const cols = CITY_MAP[0].length;
+            world.style.width = `${cols * TILE_SIZE}px`;
+            world.style.height = `${rows * TILE_SIZE}px`;
+
+            let houseCounter = 1;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cell = CITY_MAP[r][c];
+                    if (cell === ".") continue;
+
+                    const tile = document.createElement("div");
+                    tile.className = "tile";
+                    tile.style.width = `${TILE_SIZE}px`;
+                    tile.style.height = `${TILE_SIZE}px`;
+                    tile.style.left = `${c * TILE_SIZE}px`;
+                    tile.style.top = `${r * TILE_SIZE}px`;
+
+                    if (cell === "-") tile.innerHTML = getPlaceholderHTML("roadH");
+                    else if (cell === "|") tile.innerHTML = getPlaceholderHTML("roadV");
+                    else if (cell === "+") tile.innerHTML = getPlaceholderHTML("roadCross");
+                    else if (cell === "T") tile.innerHTML = getPlaceholderHTML("tree");
+                    else if (cell === "H") {
+                        const houseId = `house_${String(houseCounter).padStart(2, "0")}`;
+                        houseCounter++;
+                        tile.classList.add("house-tile", "free");
+                        tile.dataset.houseId = houseId;
+                        houseSlots.push({ id: houseId, el: tile });
+
+                        tile.addEventListener("click", (e) => {
+                            if (wasDragging) return;
+                            e.stopPropagation();
+                            openHouseModal(houseId);
+                        });
+                    }
+
+                    world.appendChild(tile);
+                }
+            }
+            renderHousesState();
+        }
+
+        function renderHousesState() {
+            houseSlots.forEach(({ id, el }) => {
+                const data = housesData[id];
+                const isMine = currentUser && data && data.ownerUid === currentUser.uid;
+
+                el.classList.remove("free", "taken", "mine");
+
+                if (data) {
+                    el.classList.add("taken");
+                    if (isMine) el.classList.add("mine");
+                    el.innerHTML = `
+                        ${getPlaceholderHTML("houseTaken")}
+                        <div class="house-badge">${escapeHtml(data.siteName || "Abitata")}</div>
+                    `;
                 } else {
-                    document.getElementById('login-screen').style.display = 'flex';
-                    document.getElementById('app-screen').style.display = 'none';
+                    el.classList.add("free");
+                    el.innerHTML = `
+                        ${getPlaceholderHTML("houseFree")}
+                        <div class="house-badge">Libera</div>
+                    `;
                 }
             });
+        }
 
-            document.getElementById('login-btn').addEventListener('click', () => {
-                window.signInWithPopup(window.appAuth, window.googleProvider).catch((error) => {
-                    console.error("Errore login:", error);
-                });
-            });
+        /* =====================================================================
+           5. PAN & ZOOM (Stile Google Maps per Mouse e Touch)
+        ===================================================================== */
+        const viewport = document.getElementById("viewport");
+        const world = document.getElementById("world");
+
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        let isPointerDown = false;
+        let wasDragging = false;
+        let startX = 0;
+        let startY = 0;
+
+        function applyTransform() {
+            world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        }
+
+        function centerMap() {
+            const worldW = CITY_MAP[0].length * TILE_SIZE;
+            const worldH = CITY_MAP.length * TILE_SIZE;
+            scale = 1;
+            panX = (window.innerWidth - worldW) / 2;
+            panY = (window.innerHeight - worldH) / 2;
+            applyTransform();
+        }
+
+        function zoomAt(factor, centerX = window.innerWidth / 2, centerY = window.innerHeight / 2) {
+            const newScale = Math.min(2.2, Math.max(0.5, scale * factor));
+            const ratio = newScale / scale;
+            panX = centerX - (centerX - panX) * ratio;
+            panY = centerY - (centerY - panY) * ratio;
+            scale = newScale;
+            applyTransform();
+        }
+
+        viewport.addEventListener("pointerdown", (e) => {
+            isPointerDown = true;
+            wasDragging = false;
+            startX = e.clientX - panX;
+            startY = e.clientY - panY;
         });
 
-        function logout() {
-            window.signOut(window.appAuth);
-        }
-
-        // Funzione Lettore Vocale (Text-to-Speech)
-        function speakText(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel(); // Ferma eventuali letture precedenti
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'it-IT';
-                utterance.rate = 1.0;
-                window.speechSynthesis.speak(utterance);
-            } else {
-                alert("Il tuo browser non supporta la sintesi vocale.");
+        window.addEventListener("pointermove", (e) => {
+            if (!isPointerDown) return;
+            const nextX = e.clientX - startX;
+            const nextY = e.clientY - startY;
+            if (Math.abs(nextX - panX) > 4 || Math.abs(nextY - panY) > 4) {
+                wasDragging = true;
             }
-        }
+            panX = nextX;
+            panY = nextY;
+            applyTransform();
+        });
 
-        // Gestione Notizie & Giornale
-        async function addNewsItem() {
-            const user = window.appAuth.currentUser;
-            if (!user) return;
+        window.addEventListener("pointerup", () => {
+            isPointerDown = false;
+            setTimeout(() => { wasDragging = false; }, 30);
+        });
 
-            const title = document.getElementById('news-title-input').value;
-            const summary = document.getElementById('news-summary-input').value;
-            const url = document.getElementById('news-url-input').value;
+        viewport.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
+            zoomAt(factor, e.clientX, e.clientY);
+        }, { passive: false });
 
-            if (!title) return alert("Inserisci almeno un titolo.");
+        document.getElementById("zoom-in-btn").addEventListener("click", () => zoomAt(1.2));
+        document.getElementById("zoom-out-btn").addEventListener("click", () => zoomAt(0.8));
+        document.getElementById("center-btn").addEventListener("click", centerMap);
 
-            try {
-                await window.addDoc(window.collection(window.appDb, `users/${user.uid}/news`), {
-                    title,
-                    summary,
-                    url,
-                    date: new Date().toLocaleDateString()
+        /* =====================================================================
+           6. FIREBASE AUTH & FIRESTORE (Lettura / Scrittura Case)
+        ===================================================================== */
+        function updateAuthUI() {
+            const authBox = document.getElementById("auth-box");
+            if (currentUser) {
+                const shortName = (currentUser.displayName || "Utente").split(" ")[0];
+                authBox.innerHTML = `
+                    <span class="site-logo" style="font-size:0.8rem;">${escapeHtml(shortName)}</span>
+                    <button class="sketch-btn" id="logout-btn">Esci</button>
+                `;
+                document.getElementById("logout-btn").addEventListener("click", () => {
+                    window.signOut(window.appAuth);
                 });
-                document.getElementById('news-title-input').value = '';
-                document.getElementById('news-summary-input').value = '';
-                document.getElementById('news-url-input').value = '';
-                loadNews(user.uid);
-            } catch (e) {
-                console.error("Errore salvataggio notizia:", e);
-            }
-        }
-
-        async function loadNews(uid) {
-            const feed = document.getElementById('news-feed');
-            feed.innerHTML = 'Caricamento...';
-            try {
-                const querySnapshot = await window.getDocs(window.collection(window.appDb, `users/${uid}/news`));
-                feed.innerHTML = '';
-                if (querySnapshot.empty) {
-                    feed.innerHTML = '<p style="font-size:0.9rem; color:#777;">Nessuna notizia salvata. Incollane una qui sopra!</p>';
-                    return;
-                }
-                querySnapshot.forEach((docSnap) => {
-                    const item = docSnap.data();
-                    const div = document.createElement('div');
-                    div.className = 'news-item';
-                    div.innerHTML = `
-                        <div class="news-meta">${item.date}</div>
-                        <div class="news-title">${item.title}</div>
-                        <div class="news-summary">${item.summary || ''}</div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
-                            ${item.url ? `<a href="${item.url}" target="_blank" class="news-link">Leggi alla fonte originale</a>` : '<span></span>'}
-                            <button class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="speakText('${encodeURIComponent(item.title + '. ' + (item.summary || ''))}')">Ascolta</button>
-                        </div>
-                    `;
-                    feed.appendChild(div);
-                });
-            } catch (e) {
-                console.error("Errore caricamento notizie:", e);
-            }
-        }
-
-        // Sovrascriviamo speakText per decodificare il testo passato via onclick
-        window.speakText = function(encodedText) {
-            const text = decodeURIComponent(encodedText);
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'it-IT';
-                window.speechSynthesis.speak(utterance);
-            }
-        }
-
-        // Timer Studio
-        let timerInterval;
-        let timeLeft = 25 * 60;
-        function updateTimerDisplay() {
-            const minutes = Math.floor(timeLeft / 60);
-            const seconds = timeLeft % 60;
-            document.getElementById('timer-display').textContent = 
-                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-        function startTimer() {
-            clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                if (timeLeft > 0) {
-                    timeLeft--;
-                    updateTimerDisplay();
-                } else {
-                    clearInterval(timerInterval);
-                    alert("Tempo scaduto! Fai una pausa.");
-                }
-            }, 1000);
-        }
-        function pauseTimer() { clearInterval(timerInterval); }
-        function resetTimer() { clearInterval(timerInterval); timeLeft = 25 * 60; updateTimerDisplay(); }
-
-        // Blocco Note con salvataggio automatico locale
-        function autoSaveNotes() {
-            const text = document.getElementById('quick-notes').value;
-            localStorage.setItem('quick_notes', text);
-        }
-        function loadNotes(uid) {
-            const saved = localStorage.getItem('quick_notes');
-            if (saved) document.getElementById('quick-notes').value = saved;
-        }
-
-        // Profilo & Tema
-        function changeTheme() {
-            const theme = document.getElementById('profile-theme').value;
-            if (theme === 'dark') {
-                document.body.classList.add('dark-mode');
             } else {
-                document.body.classList.remove('dark-mode');
+                authBox.innerHTML = `<button class="sketch-btn primary" id="login-btn">Accedi con Google</button>`;
+                document.getElementById("login-btn").addEventListener("click", triggerLogin);
             }
-            localStorage.setItem('theme', theme);
+            renderHousesState();
         }
 
-        async function saveProfile() {
-            const user = window.appAuth.currentUser;
-            if (!user) return;
-            const name = document.getElementById('profile-name').value;
-            const avatar = document.getElementById('profile-avatar').value;
-            try {
-                await window.setDoc(window.doc(window.appDb, `users/${user.uid}/profile/data`), { name, avatar }, { merge: true });
-                if(name) document.getElementById('app-title').textContent = name;
-                alert("Profilo salvato!");
-            } catch(e) { console.error(e); }
+        function triggerLogin() {
+            window.signInWithPopup(window.appAuth, window.googleProvider).catch((err) => {
+                console.error("Errore login:", err);
+                alert("Impossibile completare l'accesso con Google.");
+            });
         }
 
-        async function loadUserData(uid) {
+        async function loadHousesFromFirestore() {
             try {
-                const docSnap = await window.getDoc(window.doc(window.appDb, `users/${uid}/profile/data`));
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if(data.name) {
-                        document.getElementById('profile-name').value = data.name;
-                        document.getElementById('app-title').textContent = data.name;
+                const snap = await window.getDocs(window.collection(window.appDb, "houses"));
+                housesData = {};
+                snap.forEach((docSnap) => {
+                    housesData[docSnap.id] = docSnap.data();
+                });
+                renderHousesState();
+            } catch (err) {
+                console.error("Errore caricamento case:", err);
+            }
+        }
+
+        function getUserExistingHouseId(uid) {
+            return Object.keys(housesData).find((id) => housesData[id].ownerUid === uid) || null;
+        }
+
+        /* =====================================================================
+           7. MODALE INTERATTIVA PER OGNI CASA
+        ===================================================================== */
+        const modal = document.getElementById("house-modal");
+        const modalTitle = document.getElementById("modal-title");
+        const modalBody = document.getElementById("modal-body");
+
+        document.getElementById("close-modal-btn").addEventListener("click", () => {
+            modal.classList.remove("open");
+        });
+
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) modal.classList.remove("open");
+        });
+
+        function openHouseModal(houseId) {
+            const data = housesData[houseId];
+            const isMine = currentUser && data && data.ownerUid === currentUser.uid;
+            const myExistingHouse = currentUser ? getUserExistingHouseId(currentUser.uid) : null;
+
+            modalTitle.textContent = data ? data.siteName : `Casa #${houseId.replace("house_", "")}`;
+
+            // Caso 1: La casa è mia -> modifica o libera
+            if (isMine) {
+                modalBody.innerHTML = `
+                    <p class="info-note">Questa è la tua casa nella città. Puoi aggiornare il cartello o liberarla.</p>
+                    <label>Nome del tuo sito</label>
+                    <input type="text" id="edit-site-name" maxlength="25" value="${escapeAttr(data.siteName || "")}">
+                    <label>Link al sito (URL)</label>
+                    <input type="url" id="edit-site-url" placeholder="https://..." value="${escapeAttr(data.siteUrl || "")}">
+                    <label>Frase sulla porta (max 80 caratteri)</label>
+                    <textarea id="edit-site-note" rows="2" maxlength="80">${escapeHtml(data.note || "")}</textarea>
+                    <div class="modal-actions">
+                        <button class="sketch-btn" id="release-house-btn">Libera casa</button>
+                        <button class="sketch-btn primary" id="save-house-btn">Salva</button>
+                    </div>
+                `;
+                document.getElementById("save-house-btn").addEventListener("click", () => saveHouse(houseId));
+                document.getElementById("release-house-btn").addEventListener("click", () => releaseHouse(houseId));
+            }
+            // Caso 2: Casa occupata da un altro utente
+            else if (data) {
+                modalBody.innerHTML = `
+                    <p class="info-note">${escapeHtml(data.note || "Nessun messaggio lasciato sulla porta.")}</p>
+                    ${data.siteUrl
+                        ? `<a class="sketch-btn primary visit-link" href="${escapeAttr(data.siteUrl)}" target="_blank" rel="noopener">Visita il sito →</a>`
+                        : `<p class="info-note" style="color:#666;">Nessun link collegato.</p>`
                     }
-                    if(data.avatar) document.getElementById('profile-avatar').value = data.avatar;
-                }
-            } catch(e) { console.error(e); }
-        }
-
-        // Calendario Promemoria
-        async function addCalendarEvent() {
-            const user = window.appAuth.currentUser;
-            if(!user) return;
-            const date = document.getElementById('cal-date').value;
-            const text = document.getElementById('cal-text').value;
-            if(!date || !text) return alert("Inserisci data e descrizione.");
-            try {
-                await window.addDoc(window.collection(window.appDb, `users/${user.uid}/calendar`), { date, text });
-                document.getElementById('cal-date').value = '';
-                document.getElementById('cal-text').value = '';
-                loadCalendar(user.uid);
-            } catch(e) { console.error(e); }
-        }
-
-        async function loadCalendar(uid) {
-            const list = document.getElementById('calendar-list');
-            try {
-                const snap = await window.getDocs(window.collection(window.appDb, `users/${uid}/calendar`));
-                list.innerHTML = '';
-                snap.forEach(d => {
-                    const item = d.data();
-                    const div = document.createElement('div');
-                    div.style.cssText = "padding:8px 0; border-bottom:1px solid var(--border-color); font-size:0.9rem;";
-                    div.innerHTML = `<strong>${item.date}</strong>: ${item.text}`;
-                    list.appendChild(div);
+                `;
+            }
+            // Caso 3: Casa libera + utente loggato senza ancora una casa
+            else if (currentUser && !myExistingHouse) {
+                modalBody.innerHTML = `
+                    <p class="info-note">Questo lotto è libero! Compila i campi per prendere questa casa.</p>
+                    <label>Nome del tuo sito *</label>
+                    <input type="text" id="edit-site-name" maxlength="25" placeholder="Es. Cosmic-S">
+                    <label>Link al sito (URL) *</label>
+                    <input type="url" id="edit-site-url" placeholder="https://tuosito.neocities.org">
+                    <label>Frase sulla porta (max 80 caratteri)</label>
+                    <textarea id="edit-site-note" rows="2" maxlength="80" placeholder="Benvenuti nel mio spazio..."></textarea>
+                    <div class="modal-actions">
+                        <button class="sketch-btn primary" id="save-house-btn">Prendi questa casa</button>
+                    </div>
+                `;
+                document.getElementById("save-house-btn").addEventListener("click", () => saveHouse(houseId));
+            }
+            // Caso 4: Casa libera ma l'utente ha già un'altra casa
+            else if (currentUser && myExistingHouse) {
+                modalBody.innerHTML = `
+                    <p class="info-note">Questa casa è libera, ma hai già occupato un altro lotto nella città. Libera prima la tua casa attuale se vuoi spostarti qui.</p>
+                `;
+            }
+            // Caso 5: Casa libera + visitatore non loggato
+            else {
+                modalBody.innerHTML = `
+                    <p class="info-note">Questa casa è ancora disabitata. Accedi con Google per prenderla e collegare il tuo sito!</p>
+                    <div class="modal-actions">
+                        <button class="sketch-btn primary" id="modal-login-btn">Accedi con Google</button>
+                    </div>
+                `;
+                document.getElementById("modal-login-btn").addEventListener("click", () => {
+                    modal.classList.remove("open");
+                    triggerLogin();
                 });
-            } catch(e) { console.error(e); }
+            }
+
+            modal.classList.add("open");
         }
+
+        async function saveHouse(houseId) {
+            if (!currentUser) return;
+            const siteName = document.getElementById("edit-site-name").value.trim();
+            const siteUrl = document.getElementById("edit-site-url").value.trim();
+            const note = document.getElementById("edit-site-note").value.trim();
+
+            if (!siteName) return alert("Inserisci il nome del sito.");
+            if (siteUrl && !siteUrl.startsWith("http://") && !siteUrl.startsWith("https://")) {
+                return alert("Il link deve iniziare con https:// o http://");
+            }
+
+            const payload = {
+                ownerUid: currentUser.uid,
+                siteName,
+                siteUrl,
+                note,
+                updatedAt: Date.now()
+            };
+
+            try {
+                await window.setDoc(window.doc(window.appDb, "houses", houseId), payload);
+                housesData[houseId] = payload;
+                renderHousesState();
+                modal.classList.remove("open");
+            } catch (err) {
+                console.error("Errore salvataggio casa:", err);
+                alert("Errore durante il salvataggio. Controlla le regole di Firestore.");
+            }
+        }
+
+        async function releaseHouse(houseId) {
+            if (!currentUser) return;
+            if (!confirm("Vuoi davvero liberare questa casa?")) return;
+            try {
+                await window.deleteDoc(window.doc(window.appDb, "houses", houseId));
+                delete housesData[houseId];
+                renderHousesState();
+                modal.classList.remove("open");
+            } catch (err) {
+                console.error("Errore eliminazione casa:", err);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, "&#39;");
+        }
+
+        /* =====================================================================
+           8. INIZIALIZZAZIONE
+        ===================================================================== */
+        buildCity();
+        centerMap();
+
+        window.addEventListener("firebase-ready", () => {
+            loadHousesFromFirestore();
+            window.onAuthStateChanged(window.appAuth, (user) => {
+                currentUser = user;
+                updateAuthUI();
+            });
+        });
     </script>
 </body>
 </html>
